@@ -53,6 +53,12 @@ export default function App() {
     error: null,
   });
   const pollBusy = useRef(false);
+  const [runtime, setRuntime] = useState({
+    backend: "unknown",
+    label: "Checking inference backend…",
+    device: "",
+    precision: "",
+  });
   const busy =
     requesting ||
     uploading ||
@@ -90,7 +96,22 @@ export default function App() {
     }
   }, []);
   useEffect(() => {
-    Promise.all([api<typeof voices>("voices").then(setVoices), restore()])
+    Promise.all([
+      api<typeof voices>("voices").then(setVoices),
+      restore(),
+      api<typeof runtime>("runtime")
+        .then(setRuntime)
+        .catch((error) => {
+          // The original CPU server predates the runtime endpoint.
+          if (error.message !== "Not Found") throw error;
+          setRuntime({
+            backend: "cpu",
+            label: "Local · CPU only",
+            device: "CPU",
+            precision: "float32 PyTorch",
+          });
+        }),
+    ])
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [restore]);
@@ -223,15 +244,23 @@ export default function App() {
           </div>
           <div>
             <strong>
-              QWEN <span>Audio Books</span>
+              QWEN{" "}
+              <span>
+                Audio Books{runtime.backend === "vulkan" ? " · GPU" : ""}
+              </span>
             </strong>
             <p>Convert your books into audiobooks using local AI.</p>
           </div>
         </div>
-        <div className="cpu-badge">
+        <div
+          className={
+            "cpu-badge " + (runtime.backend === "vulkan" ? "gpu-badge" : "")
+          }
+          title={`${runtime.device} · ${runtime.precision}`}
+        >
           <span />
           <Cpu size={14} />
-          Local · CPU only
+          {runtime.label}
         </div>
       </header>
       <main>
@@ -342,7 +371,10 @@ export default function App() {
             <ShieldCheck size={15} />
             Your books never leave this computer.
           </span>
-          <span>Qwen3-TTS · 0.6B CustomVoice</span>
+          <span>
+            Qwen3-TTS · 0.6B CustomVoice ·{" "}
+            {runtime.device || "Detecting device"} · {runtime.precision}
+          </span>
         </footer>
       </main>
     </>

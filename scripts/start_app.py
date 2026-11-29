@@ -2,6 +2,7 @@
 import argparse
 import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import socket
@@ -15,13 +16,20 @@ import webbrowser
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-URL = "http://127.0.0.1:8000"
+PORT = int(os.getenv("QWEN_APP_PORT", "8000"))
+URL = f"http://127.0.0.1:{PORT}"
 
 
 def is_running():
     try:
         with urllib.request.urlopen(URL + "/openapi.json", timeout=2) as response:
-            return json.load(response).get("info", {}).get("title") == "QWEN Audio Books"
+            if json.load(response).get("info", {}).get("title") != "QWEN Audio Books":
+                return False
+        try:
+            with urllib.request.urlopen(URL + "/api/runtime", timeout=2) as response:
+                return json.load(response).get("backend") == os.getenv("QWEN_BACKEND", "cpu")
+        except urllib.error.HTTPError as exc:
+            return exc.code == 404 and os.getenv("QWEN_BACKEND", "cpu") == "cpu"
     except (OSError, ValueError, urllib.error.URLError):
         return False
 
@@ -35,8 +43,12 @@ def check_setup():
                            "\nRun .venv\\Scripts\\python.exe -m pip install -r requirements.txt")
     from dotenv import load_dotenv
     load_dotenv(ROOT / ".env")
-    from audiobook.engine import model_path
-    model_path()  # Verify the local model location without loading the weights.
+    if os.getenv("QWEN_BACKEND") == "vulkan":
+        from audiobook.gpu_engine import VulkanEngine
+        VulkanEngine()  # Verify GPU files without starting a second runtime.
+    else:
+        from audiobook.engine import model_path
+        model_path()
 
 
 def build_frontend():
@@ -83,15 +95,15 @@ def main():
         build_frontend()
         with socket.socket() as probe:
             try:
-                probe.bind(("127.0.0.1", 8000))
+                probe.bind(("127.0.0.1", PORT))
             except OSError as exc:
-                raise RuntimeError("Port 8000 is already in use by another application. Close it and try again.") from exc
+                raise RuntimeError(f"Port {PORT} is already in use by another application. Close it and try again.") from exc
         if not args.no_browser:
             threading.Thread(target=open_when_ready, daemon=True).start()
         print("Starting QWEN Audio Books at " + URL, flush=True)
         print("Keep this window open. Press Ctrl+C to stop safely after the current segment.", flush=True)
         import uvicorn
-        uvicorn.run("audiobook.app:app", host="127.0.0.1", port=8000, workers=1,
+        uvicorn.run("audiobook.app:app", host="127.0.0.1", port=PORT, workers=1,
                     timeout_graceful_shutdown=None)
         return 0
     except (RuntimeError, OSError, subprocess.CalledProcessError) as exc:

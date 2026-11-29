@@ -126,8 +126,8 @@ export function GenerationProgress({
         </p>
       )}
       <p className="micro">
-        CPU generation takes time. Pause and cancel finish the current segment,
-        then save your place. Resume uses the saved text and narrator settings.
+        Generation takes time. Pause and cancel finish the current segment, then
+        save your place. Resume uses the saved text and narrator settings.
       </p>
     </section>
   );

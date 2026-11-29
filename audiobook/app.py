@@ -20,16 +20,37 @@ from .schemas import AssemblyRequest, BookRequest, PreviewRequest, TextRequest, 
 
 @asynccontextmanager
 async def lifespan(app):
-    app.state.data = Path(os.getenv("TTS_DATA_DIR", str(ROOT / "data")))
+    gpu = os.getenv("QWEN_BACKEND", "cpu") == "vulkan"
+    if os.getenv("QWEN_BACKEND", "cpu") not in ("cpu", "vulkan"):
+        raise RuntimeError("QWEN_BACKEND must be cpu or vulkan")
+    app.state.data = Path(os.getenv("TTS_DATA_DIR", str(ROOT / ("data-gpu" if gpu else "data"))))
     app.state.data.mkdir(parents=True, exist_ok=True)
-    app.state.jobs = Jobs(app.state.data / "jobs", Engine())
+    if gpu:
+        from .gpu_engine import VulkanEngine
+        engine = VulkanEngine()
+    else:
+        engine = Engine()
+    app.state.jobs = Jobs(app.state.data / "jobs", engine)
     try:
+        if gpu:
+            await asyncio.to_thread(engine.load)
         yield
     finally:
         await asyncio.to_thread(app.state.jobs.close)
+        if gpu:
+            await asyncio.to_thread(engine.close)
 
 
 app = FastAPI(title="QWEN Audio Books", lifespan=lifespan)
+
+
+@app.get("/api/runtime")
+def runtime_info():
+    engine = app.state.jobs.engine
+    gpu = os.getenv("QWEN_BACKEND", "cpu") == "vulkan"
+    return {"backend": "vulkan" if gpu else "cpu", "label": "AMD GPU · Vulkan" if gpu else "Local · CPU only",
+            "device": getattr(engine, "device_name", "CPU"),
+            "precision": "FP16 GGUF" if gpu else "float32 PyTorch"}
 
 
 def call(method, *args, **kwargs):

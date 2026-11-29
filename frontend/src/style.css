@@ -1,4 +1,12 @@
 @import "tailwindcss";
+.gpu-badge {
+  border-color: #496885 !important;
+  color: #badcf7 !important;
+  background: #1a2835;
+}
+.gpu-badge span {
+  background: #8bc5f2 !important;
+}
 @theme {
   --font-sans: "Segoe UI", Inter, system-ui, sans-serif;
 }

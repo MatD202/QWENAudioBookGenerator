@@ -15,7 +15,9 @@ from .audio_utils import assemble, encode_mp3
 from .chunker import split_text
 from .engine import settings as narration_settings
 
-INFERENCE_LOCK_PATH = Path(__file__).resolve().parent.parent / "data" / "inference.lock"
+INFERENCE_LOCK_PATH = Path(__file__).resolve().parent.parent / (
+    "data-gpu" if os.getenv("QWEN_BACKEND") == "vulkan" else "data"
+) / "inference.lock"
 RUNNING = {"running", "pausing", "cancelling", "assembling", "regenerating"}
 
 

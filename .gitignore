@@ -8,3 +8,9 @@ frontend/node_modules/
 frontend/dist/
 test-results/
 .env
+.env.*
+!.env.example
+!.env.gpu.example
+runtime/
+data-gpu/
+tmp/

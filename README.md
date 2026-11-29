@@ -1,5 +1,7 @@
 # QWEN Audio Books
 
+**GPU branch:** this checkout also contains a tested RX 5600 XT Vulkan version. Double-click **Start QWEN GPU.bat** to run it at port 8001. The normal launcher remains CPU-only at port 8000. See [GPU setup, measurements and implementation details](GPU.md). GPU jobs use separate storage, and the original CPU commit remains on `main`.
+
 Convert PDF and EPUB books into audiobooks using local AI. Review the extracted text, choose a built-in narrator, and let a single CPU worker read the book one segment at a time.
 
 Built for personal use and as a small software engineering portfolio project. Books, model inference, settings and generated audio stay on your computer. There are no accounts, external APIs, databases, containers or task brokers.
