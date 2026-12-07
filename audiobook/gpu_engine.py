@@ -94,9 +94,15 @@ class VulkanEngine:
         self.load()
         if settings["speaker"] not in self.speakers or settings["language"] not in LANGUAGES:
             raise ValueError("Unsupported GPU narrator or language")
-        # Empty instructions prevents leading [brackets] in book text becoming voice instructions.
-        payload = {"input": text, "voice": settings["speaker"], "language": LANGUAGES[settings["language"]],
-                   "response_format": "wav", "instructions": " ", "seed": -1}
+        seeded = settings.get("seed") is not None
+        # A whitespace instruction is NOT empty to the native model. New seeded
+        # books use no instruction conditioning, matching official 0.6B behavior.
+        # Parentheses keep a leading [heading] from becoming a runtime directive;
+        # all heading words are retained. The stored book text is untouched.
+        prompt = re.sub(r"^\[([^\]]+)\](?=\s*\S)", r"(\1)", text, count=1) if seeded else text
+        payload = {"input": prompt, "voice": settings["speaker"], "language": LANGUAGES[settings["language"]],
+                   "response_format": "wav", "instructions": "" if seeded else " ",
+                   "seed": settings["seed"] if seeded else -1}
         request = urllib.request.Request(self.url + "/v1/audio/speech", data=json.dumps(payload).encode(),
                                          headers={"Content-Type": "application/json"})
         try:

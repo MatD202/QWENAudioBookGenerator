@@ -52,6 +52,28 @@ export function NarrationSettings({
           </select>
         </label>
       </div>
+      <label className="format-label" htmlFor="voice-seed">
+        Voice seed
+      </label>
+      <input
+        id="voice-seed"
+        type="number"
+        min="1"
+        max="2147483647"
+        step="1"
+        value={form.seed}
+        disabled={disabled}
+        onChange={(e) => {
+          const seed = Number(e.target.value);
+          if (Number.isInteger(seed) && seed >= 1 && seed <= 2147483647)
+            setForm({ seed });
+        }}
+      />
+      <p className="micro">
+        The same seed is used for the preview and every segment. It improves
+        repeatability, but does not lock pitch or style. Generate applies seed
+        changes; Resume uses saved settings.
+      </p>
       <button
         className="secondary wide"
         disabled={disabled}

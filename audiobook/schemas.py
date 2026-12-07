@@ -10,6 +10,7 @@ class TextRequest(BaseModel):
 class BookRequest(TextRequest):
     speaker: str
     language: str
+    seed: int = Field(default=42, ge=1, le=2_147_483_647)
     pause_ms: int = Field(default=200, ge=0, le=1000)
     output_format: Literal["wav", "mp3"] = "wav"
     original_filename: str = Field(default="Pasted text", max_length=200)
@@ -25,6 +26,7 @@ class AssemblyRequest(BaseModel):
 class PreviewRequest(BaseModel):
     speaker: str
     language: str
+    seed: int = Field(default=42, ge=1, le=2_147_483_647)
 
 
 class SegmentResponse(BaseModel):

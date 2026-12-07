@@ -14,3 +14,41 @@ test-results/
 runtime/
 data-gpu/
 tmp/
+uploads/
+chunks/
+
+# Books and generated media are private, even if copied outside data/.
+*.[pP][dD][fF]
+*.[eE][pP][uU][bB]
+*.[mM][oO][bB][iI]
+*.[aA][zZ][wW]
+*.[aA][zZ][wW]3
+*.[wW][aA][vV]
+*.[mM][pP]3
+*.[fF][lL][aA][cC]
+*.[oO][gG][gG]
+*.[oO][pP][uU][sS]
+*.[mM]4[aA]
+*.[mM]4[bB]
+*.[aA][aA][cC]
+*.[mM][pP]4
+*.[wW][eE][bB][mM]
+
+# Model files and downloaded runtimes never belong in the repository.
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.onnx
+*.bin
+*.exe
+*.dll
+
+# The only published audio: a short, original demonstration clip.
+!/docs/audio/voice-preview.mp3
+
+.coverage
+htmlcov/
+.ruff_cache/
+.DS_Store
+Thumbs.db

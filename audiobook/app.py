@@ -130,7 +130,7 @@ def progress(ident: str):
 
 @app.post("/api/preview", response_model=PreviewResponse)
 def preview(body: PreviewRequest):
-    return call(app.state.jobs.start_preview, body.speaker, body.language)
+    return call(app.state.jobs.start_preview, body.speaker, body.language, body.seed)
 
 
 @app.get("/api/preview", response_model=PreviewResponse)

@@ -10,7 +10,7 @@ export type Job = {
   id: string;
   signature: string;
   text?: string;
-  settings: { speaker: string; language: string };
+  settings: { speaker: string; language: string; seed?: number };
   target_words: number;
   pause_ms: number;
   output_format: "wav" | "mp3";
@@ -34,6 +34,7 @@ export type Job = {
   segment_list?: Segment[];
 };
 export type Form = {
+  seed: number;
   text: string;
   speaker: string;
   language: string;

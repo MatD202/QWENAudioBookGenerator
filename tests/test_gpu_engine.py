@@ -31,14 +31,38 @@ def test_gpu_speech_protocol_and_language_mapping(engine, monkeypatch):
     wave, rate = engine.synthesize("[Chapter one] A new story.", settings("ryan", "german"))
     assert rate == 24000 and len(wave) == 2400
     assert observed["voice"] == "ryan" and observed["language"] == "de"
-    assert observed["input"].startswith("[Chapter one]")
-    assert observed["instructions"] == " "
+    assert observed["input"] == "(Chapter one) A new story."
+    assert observed["instructions"] == ""
+    assert observed["seed"] == 42
     assert observed["response_format"] == "wav"
+
+
+def test_legacy_gpu_checkpoint_does_not_silently_change_settings(engine, monkeypatch):
+    monkeypatch.setattr(engine, "load", lambda: None)
+    output = io.BytesIO()
+    sf.write(output, np.zeros(2400), 24000, format="WAV")
+    observed = {}
+    def response(request, timeout):
+        observed.update(json.loads(request.data))
+        return io.BytesIO(output.getvalue())
+    monkeypatch.setattr(module.urllib.request, "urlopen", response)
+    legacy = settings("ryan", "english")
+    legacy.pop("seed")
+    engine.synthesize("[Heading] A story.", legacy)
+    assert observed["seed"] == -1
+    assert observed["instructions"] == " "
+    assert observed["input"] == "[Heading] A story."
 
 
 @pytest.mark.parametrize("gpu_confirmed", [True, False])
 def test_runtime_requires_gpu_confirmation_and_closes_owned_process(engine, monkeypatch, gpu_confirmed):
     calls = []
+    # This is a mocked process test; an actual running app may own port 5002.
+    class Probe:
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def bind(self, address): pass
+    monkeypatch.setattr(module, "socket", SimpleNamespace(socket=Probe))
     process = SimpleNamespace(pid=123456, poll=lambda:None, wait=lambda timeout=None:0,
                               terminate=lambda:calls.append("terminate"), kill=lambda:calls.append("kill"))
     def popen(command, **kwargs):

@@ -22,6 +22,7 @@ import { SegmentList } from "./components/SegmentList";
 import { AudioPlayer } from "./components/AudioPlayer";
 
 const initial: Form = {
+  seed: 42,
   text: "",
   speaker: "ryan",
   language: "english",
@@ -81,6 +82,7 @@ export default function App() {
     setJob(current);
     if (current) {
       setForm({
+        seed: current.settings.seed ?? 42,
         text: current.text || "",
         speaker: current.settings.speaker,
         language: current.settings.language,
@@ -344,6 +346,7 @@ export default function App() {
                       await api<VoicePreview>("preview", {
                         speaker: form.speaker,
                         language: form.language,
+                        seed: form.seed,
                       }),
                     );
                   })

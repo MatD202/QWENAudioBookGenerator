@@ -1,0 +1,13 @@
+{
+  "description": "AI-generated demonstration using original text, not an excerpt from an uploaded book.",
+  "model": "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice",
+  "runtime": "KoboldCpp v1.125.1, Vulkan FP16",
+  "speaker": "ryan",
+  "language": "english",
+  "seed": 42,
+  "words": 39,
+  "duration_seconds": 15.657,
+  "sample_rate": 24000,
+  "format": "MP3, 96 kbps",
+  "sha256": "719c78b9fd6481ba6658c71c9bee94955b2907feded34ae9b144cfca1810443a"
+}

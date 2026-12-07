@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+from contextlib import nullcontext
 from pathlib import Path
 
 MODEL_ID = "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice"
@@ -71,7 +72,12 @@ class Engine:
     def synthesize(self, text, settings):
         import torch
         self.load()
-        with torch.inference_mode():
+        # Reset the CPU RNG for each segment, then restore the caller's RNG state.
+        # Old checkpoints without a seed retain their original unseeded behavior.
+        rng = torch.random.fork_rng(devices=[]) if settings.get("seed") is not None else nullcontext()
+        with rng, torch.inference_mode():
+            if settings.get("seed") is not None:
+                torch.manual_seed(settings["seed"])
             wavs, rate = self.model.generate_custom_voice(
                 text=text, speaker=settings["speaker"], language=settings["language"],
                 non_streaming_mode=True, **settings["generation"],
@@ -79,8 +85,8 @@ class Engine:
         return wavs[0], rate
 
 
-def settings(speaker, language, temperature=0.9):
-    return {"speaker": speaker, "language": language,
+def settings(speaker, language, temperature=0.9, seed=42):
+    return {"speaker": speaker, "language": language, "seed": seed,
             "generation": {"do_sample": True, "temperature": temperature,
                            "top_k": 50, "top_p": 1.0, "repetition_penalty": 1.05,
                            "subtalker_dosample": True, "subtalker_top_k": 50,

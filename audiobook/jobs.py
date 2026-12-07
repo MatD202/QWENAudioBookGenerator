@@ -103,7 +103,7 @@ class Jobs:
             self.validate_voice(request.speaker, request.language)
             text = request.text.strip()
             segments = split_text(text, request.target_words)
-            narration = narration_settings(request.speaker, request.language)
+            narration = narration_settings(request.speaker, request.language, seed=request.seed)
             signature = hashlib.sha256(json.dumps([text, narration, request.target_words,
                 self.engine.identity, "sentence-segments-v1"], sort_keys=True).encode()).hexdigest()
             old = self.current()
@@ -286,19 +286,19 @@ class Jobs:
                 self.save(job)
                 self.active = None
 
-    def start_preview(self, speaker, language):
+    def start_preview(self, speaker, language, seed=42):
         with self.lock:
             self.idle()
             self.validate_voice(speaker, language)
             self.active = "preview"
             self.preview = {"status": "running", "error": None}
-            self.pool.submit(self.run_preview, speaker, language)
+            self.pool.submit(self.run_preview, speaker, language, seed)
             return deepcopy(self.preview)
 
-    def run_preview(self, speaker, language):
+    def run_preview(self, speaker, language, seed=42):
         try:
             text = "The morning light filled the quiet room. A new story was waiting, and there was time to listen."
-            wav, rate = self.engine.synthesize(text, narration_settings(speaker, language))
+            wav, rate = self.engine.synthesize(text, narration_settings(speaker, language, seed=seed))
             path = self.root / "voice-preview.wav"
             temporary = path.with_suffix(".tmp")
             sf.write(temporary, wav, rate, format="WAV", subtype="PCM_16")
